@@ -1,0 +1,6 @@
+"Variable","Zeros_Before","Zeros_After","Imputation_Value"
+"Glucose",5,0,117
+"BloodPressure",35,0,72
+"SkinThickness",227,0,29
+"Insulin",374,0,125
+"BMI",11,0,32.3

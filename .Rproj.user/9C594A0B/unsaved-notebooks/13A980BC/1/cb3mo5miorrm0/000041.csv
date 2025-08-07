@@ -1,0 +1,8 @@
+"0",""
+"0","cat(""\n2020:\n"")"
+"1","
+2020:
+"
+"0","print(top3_2020 %>% "
+"0","      select(Rank, Source_Medium, Total_Revenue, Total_Users) %>%"
+"0","      mutate(Total_Revenue = format(round(Total_Revenue), big.mark = "","")))"

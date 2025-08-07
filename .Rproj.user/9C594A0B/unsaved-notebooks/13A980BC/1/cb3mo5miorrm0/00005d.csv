@@ -1,0 +1,140 @@
+"0",""
+"0","# Save comparison table"
+"0","write.csv(comparison_table, ""task2e_error_correction_summary.csv"", row.names = FALSE)"
+"0","cat(""\n✓ Saved: task2e_error_correction_summary.csv\n"")"
+"1","
+✓ Saved: task2e_error_correction_summary.csv
+"
+"0","# Save cleaned datasets"
+"0","write.csv(diabetes_clean, ""diabetes_cleaned.csv"", row.names = FALSE)"
+"0","write.csv(web_data, ""web_analytics_cleaned.csv"", row.names = FALSE)"
+"0",""
+"0","cat(""\n✓ Saved: diabetes_cleaned.csv\n"")"
+"1","
+✓ Saved: diabetes_cleaned.csv
+"
+"0","cat(""✓ Saved: web_analytics_cleaned.csv\n"")"
+"1","✓ Saved: web_analytics_cleaned.csv
+"
+"0","# ====================================="
+"0","# FINAL SUMMARY"
+"0","# ====================================="
+"0",""
+"0","cat(""\n=====================================\n"")"
+"1","
+=====================================
+"
+"0","cat(""ANALYSIS COMPLETE - SUMMARY\n"")"
+"1","ANALYSIS COMPLETE - SUMMARY
+"
+"0","cat(""=====================================\n\n"")"
+"1","=====================================
+
+"
+"0","cat(""TASK 1 - Web Analytics:\n"")"
+"1","TASK 1 - Web Analytics:
+"
+"0","cat(sprintf(""  - Total records: %d\n"", nrow(web_data)))"
+"1","  - Total records: 250
+"
+"0","cat(sprintf(""  - Unique devices/sources: %d\n"", length(unique(web_data$Source_Medium))))"
+"1","  - Unique devices/sources: 38
+"
+"0","cat(sprintf(""  - Total users: %s\n"", format(sum(web_data$Users), big.mark = "","")))"
+"1","  - Total users: 2,823,889
+"
+"0","cat(sprintf(""  - Total revenue: $%s\n"", format(sum(web_data$Revenue), big.mark = "","")))"
+"1","  - Total revenue: $3,693,194
+"
+"0","cat(sprintf(""  - Average conversion rate: %.2f%%\n"", mean(web_data$Conversion_Rate)))"
+"1","  - Average conversion rate: NA%
+"
+"0","cat(""\nTASK 2 - Diabetes Data:\n"")"
+"1","
+TASK 2 - Diabetes Data:
+"
+"0","cat(sprintf(""  - Total records: %d\n"", nrow(diabetes_data)))"
+"1","  - Total records: 768
+"
+"0","cat(sprintf(""  - Variables: %d\n"", ncol(diabetes_data)))"
+"1","  - Variables: 9
+"
+"0","cat(sprintf(""  - Total zeros corrected: %d\n"", sum(unlist(errors_identified))))"
+"1","  - Total zeros corrected: 652
+"
+"0","cat(sprintf(""  - Diabetic cases: %d (%.1f%%)\n"", "
+"0","            sum(diabetes_data$Outcome == 1),"
+"0","            mean(diabetes_data$Outcome) * 100))"
+"1","  - Diabetic cases: 268 (34.9%)
+"
+"0","cat(""\nFiles Created:\n"")"
+"1","
+Files Created:
+"
+"0","cat(""\nTask 1 Charts:\n"")"
+"1","
+Task 1 Charts:
+"
+"0","cat(""  - task1a_barchart.png\n"")"
+"1","  - task1a_barchart.png
+"
+"0","cat(""  - task1b_users_bar_all.png\n"")"
+"1","  - task1b_users_bar_all.png
+"
+"0","cat(""  - task1b_conversion_line_group1.png\n"")"
+"1","  - task1b_conversion_line_group1.png
+"
+"0","cat(""  - task1b_conversion_line_group2.png\n"")"
+"1","  - task1b_conversion_line_group2.png
+"
+"0","cat(""  - task1c_heatmap.png\n"")"
+"1","  - task1c_heatmap.png
+"
+"0","cat(""  - task1c_scatter.png\n"")"
+"1","  - task1c_scatter.png
+"
+"0","cat(""\nTask 2 Charts:\n"")"
+"1","
+Task 2 Charts:
+"
+"0","cat(""  - task2d_histograms_before.png\n"")"
+"1","  - task2d_histograms_before.png
+"
+"0","cat(""  - task2e_histograms_after.png\n"")"
+"1","  - task2e_histograms_after.png
+"
+"0","cat(""\nData Files:\n"")"
+"1","
+Data Files:
+"
+"0","cat(""  - task1b_all_devices_users.csv\n"")"
+"1","  - task1b_all_devices_users.csv
+"
+"0","cat(""  - task1b_monthly_conversion.csv\n"")"
+"1","  - task1b_monthly_conversion.csv
+"
+"0","cat(""  - task1b_conversion_summary.csv\n"")"
+"1","  - task1b_conversion_summary.csv
+"
+"0","cat(""  - task2d_descriptive_before.csv\n"")"
+"1","  - task2d_descriptive_before.csv
+"
+"0","cat(""  - task2e_descriptive_after.csv\n"")"
+"1","  - task2e_descriptive_after.csv
+"
+"0","cat(""  - task2e_error_correction_summary.csv\n"")"
+"1","  - task2e_error_correction_summary.csv
+"
+"0","cat(""  - web_analytics_cleaned.csv\n"")"
+"1","  - web_analytics_cleaned.csv
+"
+"0","cat(""  - diabetes_cleaned.csv\n"")"
+"1","  - diabetes_cleaned.csv
+"
+"0","cat(""\n✓ All tasks completed successfully!\n"")"
+"1","
+✓ All tasks completed successfully!
+"
+"0","cat(""=====================================\n"")"
+"1","=====================================
+"

@@ -1,0 +1,35 @@
+"0",""
+"0","# ====================================="
+"0","# TASK 1C: CORRELATION ANALYSIS"
+"0","# ====================================="
+"0",""
+"0","cat(""\n=====================================\n"")"
+"1","
+=====================================
+"
+"0","cat(""TASK 1C: CORRELATION ANALYSIS\n"")"
+"1","TASK 1C: CORRELATION ANALYSIS
+"
+"0","cat(""=====================================\n"")"
+"1","=====================================
+"
+"0","# Select variables for correlation"
+"0","cor_vars <- web_data %>%"
+"0","  select(Bounce_Rate, Conversion_Rate, Transactions, Revenue)"
+"0",""
+"0","# Calculate correlation matrix"
+"0","cor_matrix <- cor(cor_vars, use = ""complete.obs"")"
+"0",""
+"0","cat(""\nCorrelation Matrix:\n"")"
+"1","
+Correlation Matrix:
+"
+"0","print(round(cor_matrix, 3))"
+"1","                Bounce_Rate Conversion_Rate Transactions Revenue
+Bounce_Rate           1.000          -0.471       -0.001  -0.021
+Conversion_Rate      -0.471           1.000        0.391   0.427
+Transactions         -0.001           0.391        1.000   0.979
+Revenue              -0.021           0.427        0.979   1.000
+"
+"0","# Create correlation heatmap"
+"0","png(""task1c_heatmap.png"", width = 800, height = 600, res = 100)"

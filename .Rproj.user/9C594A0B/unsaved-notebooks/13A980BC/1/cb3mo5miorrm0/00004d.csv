@@ -1,0 +1,9 @@
+"0",""
+"0","# Save descriptive stats"
+"0","write.csv(descriptive_stats, ""task2d_descriptive_before.csv"", row.names = FALSE)"
+"0","cat(""\n✓ Saved: task2d_descriptive_before.csv\n"")"
+"1","
+✓ Saved: task2d_descriptive_before.csv
+"
+"0","# Create histograms before cleaning"
+"0","png(""task2d_histograms_before.png"", width = 1200, height = 900)"

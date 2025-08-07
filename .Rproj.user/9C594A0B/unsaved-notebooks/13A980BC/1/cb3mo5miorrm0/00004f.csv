@@ -1,0 +1,8 @@
+"0","par(mfrow = c(3, 3))"
+"0","for(i in 1:ncol(diabetes_data)) {"
+"0","  hist(diabetes_data[,i], "
+"0","       main = paste(""Histogram of"", names(diabetes_data)[i], ""(Before Cleaning)""),"
+"0","       xlab = names(diabetes_data)[i],"
+"0","       col = ""lightblue"","
+"0","       border = ""black"")"
+"0","}"

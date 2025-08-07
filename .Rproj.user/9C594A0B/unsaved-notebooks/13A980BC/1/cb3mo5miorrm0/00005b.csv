@@ -1,0 +1,18 @@
+"0","cat(""✓ Saved: task2e_histograms_after.png\n"")"
+"1","✓ Saved: task2e_histograms_after.png
+"
+"0","# Create comparison table"
+"0","comparison_table <- data.frame("
+"0","  Variable = zero_columns,"
+"0","  Zeros_Before = sapply(zero_columns, function(x) sum(diabetes_data[[x]] == 0)),"
+"0","  Zeros_After = sapply(zero_columns, function(x) sum(diabetes_clean[[x]] == 0)),"
+"0","  Imputation_Value = sapply(zero_columns, function(x) {"
+"0","    round(median(diabetes_data[[x]][diabetes_data[[x]] != 0]), 2)"
+"0","  })"
+"0",")"
+"0",""
+"0","cat(""\nError Correction Summary:\n"")"
+"1","
+Error Correction Summary:
+"
+"0","print(comparison_table)"

@@ -1,0 +1,9 @@
+"0",""
+"0","# Save cleaned descriptive stats"
+"0","write.csv(descriptive_stats_clean, ""task2e_descriptive_after.csv"", row.names = FALSE)"
+"0","cat(""\n✓ Saved: task2e_descriptive_after.csv\n"")"
+"1","
+✓ Saved: task2e_descriptive_after.csv
+"
+"0","# Create histograms after cleaning"
+"0","png(""task2e_histograms_after.png"", width = 1200, height = 900)"

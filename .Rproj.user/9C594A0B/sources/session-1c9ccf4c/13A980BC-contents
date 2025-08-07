@@ -1,0 +1,618 @@
+```{r}
+# =====================================
+# COMP1810 DATA AND WEB ANALYTICS COURSEWORK
+# COMPLETE R CODE - TASK 1 AND TASK 2
+# Student: Phan Tan Sy
+# ID: 001407190
+# =====================================
+
+# =====================================
+# LOAD REQUIRED LIBRARIES
+# =====================================
+
+# Install packages if needed
+required_packages <- c("tidyverse", "ggplot2", "corrplot", "gridExtra", 
+                      "scales", "knitr", "reshape2", "grid")
+
+new_packages <- required_packages[!(required_packages %in% installed.packages()[,"Package"])]
+if(length(new_packages)) install.packages(new_packages)
+
+# Load libraries
+library(tidyverse)
+library(ggplot2)
+library(corrplot)
+library(gridExtra)
+library(scales)
+library(knitr)
+library(reshape2)
+library(grid)
+
+# Set working directory
+# setwd("your/path/here")
+
+cat("=====================================\n")
+cat("COMP1810 - WEB ANALYTICS COURSEWORK\n")
+cat("=====================================\n\n")
+
+# =====================================
+# TASK 1: WEB ANALYTICS ANALYSIS
+# =====================================
+
+cat("=====================================\n")
+cat("TASK 1: WEB ANALYTICS ANALYSIS\n")
+cat("=====================================\n\n")
+
+# =====================================
+# 1.1 DATA IMPORT AND CLEANING
+# =====================================
+
+cat("--- Data Import and Cleaning ---\n")
+
+# Function to fix thousand separator format
+# Logic: Comma is thousand separator with incomplete digits
+# 126,87 -> 126870 (add 1 zero)
+# 194,667 -> 194667 (already complete)
+fix_thousand_separator <- function(x) {
+  result <- sapply(x, function(val) {
+    if(is.na(val) || val == "" || val == "0") return(0)
+    
+    val <- as.character(val)
+    val <- trimws(val)
+    
+    if(grepl(",", val)) {
+      parts <- strsplit(val, ",")[[1]]
+      
+      if(length(parts) == 2) {
+        before_comma <- parts[1]
+        after_comma <- parts[2]
+        
+        # Pad zeros to make 3 digits after comma
+        digits_needed <- 3 - nchar(after_comma)
+        if(digits_needed > 0) {
+          after_comma <- paste0(after_comma, paste(rep("0", digits_needed), collapse = ""))
+        }
+        
+        # Combine to get final number
+        result <- as.numeric(paste0(before_comma, after_comma))
+        return(result)
+      }
+    }
+    
+    return(as.numeric(val))
+  })
+  
+  return(as.numeric(result))
+}
+
+# Read Web Analytics dataset
+web_data_raw <- read.csv("Web Analytic_Dataset.csv", 
+                         sep = ";", 
+                         stringsAsFactors = FALSE,
+                         encoding = "UTF-8")
+
+cat(sprintf("Data loaded: %d rows, %d columns\n", nrow(web_data_raw), ncol(web_data_raw)))
+
+# Clean the data
+web_data <- web_data_raw %>%
+  mutate(
+    # Fix numeric columns with thousand separator issue
+    Users = fix_thousand_separator(Users),
+    New_Users = fix_thousand_separator(`New.Users`),
+    Sessions = fix_thousand_separator(Sessions),
+    Pageviews = fix_thousand_separator(Pageviews),
+    Revenue = fix_thousand_separator(Revenue),
+    Quantity_Sold = fix_thousand_separator(`Quantity.Sold`),
+    
+    # Handle percentage columns
+    Bounce_Rate = as.numeric(gsub("%", "", `Bounce.Rate`)),
+    Conversion_Rate = as.numeric(`Conversion.Rate....`),
+    
+    # Ensure numeric
+    Transactions = as.numeric(Transactions),
+    Year = as.numeric(Year),
+    Month = as.numeric(`Month.of.the.year`),
+    
+    # Create Year_Month for time series
+    Year_Month = sprintf("%d-%02d", Year, Month)
+  ) %>%
+  rename(
+    Source_Medium = `Source...Medium`
+  )
+
+# Verification
+cat("\nData Cleaning Verification:\n")
+cat(sprintf("Total Users: %s\n", format(sum(web_data$Users), big.mark = ",")))
+cat(sprintf("Total Revenue: $%s\n", format(sum(web_data$Revenue), big.mark = ",")))
+cat(sprintf("Unique Devices/Sources: %d\n", length(unique(web_data$Source_Medium))))
+
+# =====================================
+# TASK 1A: TOP 3 TRAFFIC SOURCES BY REVENUE
+# =====================================
+
+cat("\n=====================================\n")
+cat("TASK 1A: TOP 3 TRAFFIC SOURCES\n")
+cat("=====================================\n")
+
+# Aggregate by source and year
+revenue_by_source_year <- web_data %>%
+  group_by(Source_Medium, Year) %>%
+  summarise(
+    Total_Revenue = sum(Revenue, na.rm = TRUE),
+    Total_Users = sum(Users, na.rm = TRUE),
+    Total_Transactions = sum(Transactions, na.rm = TRUE),
+    Avg_Conversion = mean(Conversion_Rate, na.rm = TRUE),
+    .groups = 'drop'
+  )
+
+# Get top 3 for each year
+top3_2019 <- revenue_by_source_year %>%
+  filter(Year == 2019) %>%
+  arrange(desc(Total_Revenue)) %>%
+  head(3) %>%
+  mutate(Rank = 1:3)
+
+top3_2020 <- revenue_by_source_year %>%
+  filter(Year == 2020) %>%
+  arrange(desc(Total_Revenue)) %>%
+  head(3) %>%
+  mutate(Rank = 1:3)
+
+# Combine results
+task1a_results <- bind_rows(top3_2019, top3_2020)
+
+# Display results
+cat("\nTop 3 Traffic Sources by Revenue:\n")
+cat("\n2019:\n")
+print(top3_2019 %>% 
+      select(Rank, Source_Medium, Total_Revenue, Total_Users) %>%
+      mutate(Total_Revenue = format(round(Total_Revenue), big.mark = ",")))
+
+cat("\n2020:\n")
+print(top3_2020 %>% 
+      select(Rank, Source_Medium, Total_Revenue, Total_Users) %>%
+      mutate(Total_Revenue = format(round(Total_Revenue), big.mark = ",")))
+
+# Create bar chart
+p1a <- ggplot(task1a_results, 
+              aes(x = reorder(paste(Source_Medium, Year, sep = " - "), Total_Revenue), 
+                  y = Total_Revenue/1000, 
+                  fill = as.factor(Year))) +
+  geom_bar(stat = "identity") +
+  coord_flip() +
+  scale_y_continuous(labels = function(x) paste0("$", format(x, big.mark = ","), "K")) +
+  scale_fill_manual(values = c("2019" = "#3498db", "2020" = "#e74c3c")) +
+  labs(title = "Top 3 Traffic Sources by Revenue (2019-2020)",
+       x = "Traffic Source - Year",
+       y = "Total Revenue (thousands)",
+       fill = "Year") +
+  theme_minimal() +
+  theme(plot.title = element_text(size = 14, face = "bold", hjust = 0.5))
+
+# Save chart
+ggsave("task1a_barchart.png", p1a, width = 10, height = 6, dpi = 150)
+cat("\n✓ Saved: task1a_barchart.png\n")
+
+# =====================================
+# TASK 1B: DEVICE ANALYSIS (ALL 38 DEVICES)
+# =====================================
+
+cat("\n=====================================\n")
+cat("TASK 1B: DEVICE ANALYSIS\n")
+cat("=====================================\n")
+
+# Part 1: User Analysis
+all_devices_summary <- web_data %>%
+  group_by(Source_Medium) %>%
+  summarise(
+    Total_Users = sum(Users, na.rm = TRUE),
+    Total_New_Users = sum(New_Users, na.rm = TRUE),
+    Returning_Users = Total_Users - Total_New_Users,
+    New_User_Percentage = round((Total_New_Users / Total_Users) * 100, 2),
+    .groups = 'drop'
+  ) %>%
+  arrange(desc(Total_Users))
+
+cat(sprintf("\nTotal devices analyzed: %d\n", nrow(all_devices_summary)))
+cat(sprintf("Total users across all devices: %s\n", 
+            format(sum(all_devices_summary$Total_Users), big.mark = ",")))
+
+# Save user analysis table
+write.csv(all_devices_summary, "task1b_all_devices_users.csv", row.names = FALSE)
+cat("✓ Saved: task1b_all_devices_users.csv\n")
+
+# Prepare data for bar chart
+devices_long <- all_devices_summary %>%
+  select(Source_Medium, Total_Users, Total_New_Users) %>%
+  pivot_longer(cols = c(Total_Users, Total_New_Users),
+               names_to = "User_Type",
+               values_to = "Count") %>%
+  mutate(User_Type = ifelse(User_Type == "Total_Users", "Total Users", "New Users"))
+
+# Create user bar chart for ALL devices
+p1b_users <- ggplot(devices_long, 
+                    aes(x = reorder(Source_Medium, Count), 
+                        y = Count/1000, 
+                        fill = User_Type)) +
+  geom_bar(stat = "identity", position = "dodge", width = 0.7) +
+  coord_flip() +
+  scale_y_continuous(labels = function(x) paste0(format(x, big.mark = ","), "K")) +
+  scale_fill_manual(values = c("Total Users" = "#3498db", "New Users" = "#e74c3c")) +
+  labs(title = "User Distribution Across All 38 Devices",
+       subtitle = "Comparison of Total Users vs New Users",
+       x = "Device (Source/Medium)",
+       y = "Number of Users (thousands)",
+       fill = "User Type") +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 6),
+    legend.position = "bottom"
+  )
+
+# Save bar chart
+ggsave("task1b_users_bar_all.png", p1b_users, 
+       width = 12, height = 14, dpi = 150)
+cat("✓ Saved: task1b_users_bar_all.png\n")
+
+# Part 2: Conversion Analysis
+monthly_conversion <- web_data %>%
+  mutate(Date = as.Date(paste0(Year_Month, "-01"))) %>%
+  group_by(Source_Medium, Date, Year_Month) %>%
+  summarise(
+    Monthly_Users = sum(Users, na.rm = TRUE),
+    Monthly_Conversion = mean(Conversion_Rate, na.rm = TRUE),
+    Monthly_Transactions = sum(Transactions, na.rm = TRUE),
+    .groups = 'drop'
+  )
+
+# Save monthly conversion data
+write.csv(monthly_conversion, "task1b_monthly_conversion.csv", row.names = FALSE)
+cat("✓ Saved: task1b_monthly_conversion.csv\n")
+
+# Get device order by total users
+device_order <- all_devices_summary$Source_Medium
+
+# Split into two groups for line charts
+first_half <- device_order[1:19]
+second_half <- device_order[20:38]
+
+# Line chart 1 (Top 19 devices)
+conv_data_1 <- monthly_conversion %>%
+  filter(Source_Medium %in% first_half)
+
+p1b_line1 <- ggplot(conv_data_1, 
+                    aes(x = Date, y = Monthly_Conversion, 
+                        color = Source_Medium, group = Source_Medium)) +
+  geom_line(size = 0.8, alpha = 0.8) +
+  geom_point(size = 1.5, alpha = 0.8) +
+  scale_x_date(date_labels = "%b %Y", date_breaks = "2 months") +
+  scale_y_continuous(labels = function(x) paste0(x, "%")) +
+  labs(title = "Conversion Rate Trends: Top 19 Devices (Ranked 1-19 by Users)",
+       x = "Month", y = "Average Conversion Rate (%)", color = "Device") +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 13, face = "bold"),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.text = element_text(size = 7),
+    legend.key.size = unit(0.4, "cm")
+  ) +
+  guides(color = guide_legend(ncol = 2))
+
+ggsave("task1b_conversion_line_group1.png", p1b_line1, 
+       width = 14, height = 8, dpi = 150)
+cat("✓ Saved: task1b_conversion_line_group1.png\n")
+
+# Line chart 2 (Devices 20-38)
+conv_data_2 <- monthly_conversion %>%
+  filter(Source_Medium %in% second_half)
+
+p1b_line2 <- ggplot(conv_data_2, 
+                    aes(x = Date, y = Monthly_Conversion, 
+                        color = Source_Medium, group = Source_Medium)) +
+  geom_line(size = 0.8, alpha = 0.8) +
+  geom_point(size = 1.5, alpha = 0.8) +
+  scale_x_date(date_labels = "%b %Y", date_breaks = "2 months") +
+  scale_y_continuous(labels = function(x) paste0(x, "%")) +
+  labs(title = "Conversion Rate Trends: Remaining 19 Devices (Ranked 20-38 by Users)",
+       x = "Month", y = "Average Conversion Rate (%)", color = "Device") +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 13, face = "bold"),
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.text = element_text(size = 7),
+    legend.key.size = unit(0.4, "cm")
+  ) +
+  guides(color = guide_legend(ncol = 2))
+
+ggsave("task1b_conversion_line_group2.png", p1b_line2, 
+       width = 14, height = 8, dpi = 150)
+cat("✓ Saved: task1b_conversion_line_group2.png\n")
+
+# Conversion summary table
+conversion_summary <- web_data %>%
+  group_by(Source_Medium) %>%
+  summarise(
+    Avg_Conversion_Rate = mean(Conversion_Rate, na.rm = TRUE),
+    Total_Transactions = sum(Transactions, na.rm = TRUE),
+    Total_Revenue = sum(Revenue, na.rm = TRUE),
+    Revenue_Per_User = Total_Revenue / sum(Users, na.rm = TRUE),
+    .groups = 'drop'
+  ) %>%
+  arrange(desc(Avg_Conversion_Rate))
+
+# Save conversion summary
+write.csv(conversion_summary, "task1b_conversion_summary.csv", row.names = FALSE)
+cat("✓ Saved: task1b_conversion_summary.csv\n")
+
+# Display top performers
+cat("\nTop 5 Devices by Conversion Rate:\n")
+print(head(conversion_summary, 5) %>%
+      mutate(
+        Avg_Conversion_Rate = paste0(round(Avg_Conversion_Rate, 2), "%"),
+        Total_Revenue = format(round(Total_Revenue), big.mark = ",")
+      ))
+
+# =====================================
+# TASK 1C: CORRELATION ANALYSIS
+# =====================================
+
+cat("\n=====================================\n")
+cat("TASK 1C: CORRELATION ANALYSIS\n")
+cat("=====================================\n")
+
+# Select variables for correlation
+cor_vars <- web_data %>%
+  select(Bounce_Rate, Conversion_Rate, Transactions, Revenue)
+
+# Calculate correlation matrix
+cor_matrix <- cor(cor_vars, use = "complete.obs")
+
+cat("\nCorrelation Matrix:\n")
+print(round(cor_matrix, 3))
+
+# Create correlation heatmap
+png("task1c_heatmap.png", width = 800, height = 600, res = 100)
+corrplot(cor_matrix,
+         method = "color",
+         type = "full",
+         addCoef.col = "black",
+         number.cex = 1.2,
+         tl.col = "black",
+         tl.srt = 45,
+         col = colorRampPalette(c("#BB4444", "#EE9988", "#FFFFFF", "#77AADD", "#4477AA"))(200),
+         title = "Correlation Matrix: Key Web Analytics Metrics",
+         mar = c(0, 0, 2, 0))
+dev.off()
+cat("\n✓ Saved: task1c_heatmap.png\n")
+
+# Create scatter plots
+pairs_data <- cor_vars[complete.cases(cor_vars), ]
+
+p1 <- ggplot(pairs_data, aes(x = Bounce_Rate, y = Conversion_Rate)) +
+  geom_point(alpha = 0.6, color = "#4477AA") +
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  labs(title = "Bounce Rate vs Conversion Rate",
+       x = "Bounce Rate (%)", y = "Conversion Rate (%)")
+
+p2 <- ggplot(pairs_data, aes(x = Bounce_Rate, y = Revenue)) +
+  geom_point(alpha = 0.6, color = "#117733") +
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  scale_y_continuous(labels = comma) +
+  labs(title = "Bounce Rate vs Revenue",
+       x = "Bounce Rate (%)", y = "Revenue")
+
+p3 <- ggplot(pairs_data, aes(x = Conversion_Rate, y = Transactions)) +
+  geom_point(alpha = 0.6, color = "#CC6677") +
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  labs(title = "Conversion Rate vs Transactions",
+       x = "Conversion Rate (%)", y = "Transactions")
+
+p4 <- ggplot(pairs_data, aes(x = Transactions, y = Revenue)) +
+  geom_point(alpha = 0.6, color = "#EE7733") +
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  scale_y_continuous(labels = comma) +
+  labs(title = "Transactions vs Revenue",
+       x = "Transactions", y = "Revenue")
+
+# Combine scatter plots
+scatter_grid <- grid.arrange(p1, p2, p3, p4, ncol = 2,
+                            top = textGrob("Correlation Analysis: Key Relationships",
+                                         gp = gpar(fontsize = 16, fontface = "bold")))
+
+ggsave("task1c_scatter.png", scatter_grid, width = 12, height = 10, dpi = 150)
+cat("✓ Saved: task1c_scatter.png\n")
+
+# =====================================
+# TASK 2: DIABETES DATA ANALYSIS
+# =====================================
+
+cat("\n=====================================\n")
+cat("TASK 2: DIABETES DATA ANALYSIS\n")
+cat("=====================================\n\n")
+
+# =====================================
+# TASK 2D: DESCRIPTIVE STATISTICS (BEFORE CLEANING)
+# =====================================
+
+cat("--- Task 2D: Descriptive Statistics ---\n")
+
+# Read diabetes dataset
+diabetes_data <- read.csv("diabetes.csv", header = TRUE)
+
+cat(sprintf("Diabetes data loaded: %d rows, %d columns\n", 
+            nrow(diabetes_data), ncol(diabetes_data)))
+
+# Calculate descriptive statistics
+descriptive_stats <- data.frame(
+  Variable = names(diabetes_data),
+  Mean = round(sapply(diabetes_data, mean, na.rm = TRUE), 3),
+  Median = round(sapply(diabetes_data, median, na.rm = TRUE), 3),
+  SD = round(sapply(diabetes_data, sd, na.rm = TRUE), 3),
+  Variance = round(sapply(diabetes_data, var, na.rm = TRUE), 3),
+  Min = round(sapply(diabetes_data, min, na.rm = TRUE), 3),
+  Max = round(sapply(diabetes_data, max, na.rm = TRUE), 3),
+  row.names = NULL
+)
+
+cat("\nDescriptive Statistics (Before Cleaning):\n")
+print(descriptive_stats)
+
+# Save descriptive stats
+write.csv(descriptive_stats, "task2d_descriptive_before.csv", row.names = FALSE)
+cat("\n✓ Saved: task2d_descriptive_before.csv\n")
+
+# Create histograms before cleaning
+png("task2d_histograms_before.png", width = 1200, height = 900)
+par(mfrow = c(3, 3))
+for(i in 1:ncol(diabetes_data)) {
+  hist(diabetes_data[,i], 
+       main = paste("Histogram of", names(diabetes_data)[i], "(Before Cleaning)"),
+       xlab = names(diabetes_data)[i],
+       col = "lightblue",
+       border = "black")
+}
+dev.off()
+cat("✓ Saved: task2d_histograms_before.png\n")
+
+# =====================================
+# TASK 2E: ERROR IDENTIFICATION AND CORRECTION
+# =====================================
+
+cat("\n--- Task 2E: Error Identification and Correction ---\n")
+
+# Check for zeros in variables that shouldn't have zeros
+zero_columns <- c("Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI")
+
+cat("\nErrors Identified (Zero Values):\n")
+errors_identified <- list()
+for(col in zero_columns) {
+  zero_count <- sum(diabetes_data[[col]] == 0)
+  if(zero_count > 0) {
+    errors_identified[[col]] <- zero_count
+    cat(sprintf("%s: %d zero values (biologically implausible)\n", col, zero_count))
+  }
+}
+
+# Create cleaned dataset
+diabetes_clean <- diabetes_data
+
+# Apply median imputation for zeros
+cat("\nApplying Median Imputation:\n")
+for(col in zero_columns) {
+  # Calculate median excluding zeros
+  non_zero_median <- median(diabetes_clean[[col]][diabetes_clean[[col]] != 0])
+  
+  # Replace zeros with median
+  zero_indices <- which(diabetes_clean[[col]] == 0)
+  if(length(zero_indices) > 0) {
+    diabetes_clean[[col]][zero_indices] <- non_zero_median
+    cat(sprintf("%s: Replaced %d zeros with median = %.2f\n", 
+                col, length(zero_indices), non_zero_median))
+  }
+}
+
+# Calculate descriptive statistics after cleaning
+descriptive_stats_clean <- data.frame(
+  Variable = names(diabetes_clean),
+  Mean = round(sapply(diabetes_clean, mean, na.rm = TRUE), 3),
+  Median = round(sapply(diabetes_clean, median, na.rm = TRUE), 3),
+  SD = round(sapply(diabetes_clean, sd, na.rm = TRUE), 3),
+  Variance = round(sapply(diabetes_clean, var, na.rm = TRUE), 3),
+  Min = round(sapply(diabetes_clean, min, na.rm = TRUE), 3),
+  Max = round(sapply(diabetes_clean, max, na.rm = TRUE), 3),
+  row.names = NULL
+)
+
+cat("\nDescriptive Statistics (After Cleaning):\n")
+print(descriptive_stats_clean)
+
+# Save cleaned descriptive stats
+write.csv(descriptive_stats_clean, "task2e_descriptive_after.csv", row.names = FALSE)
+cat("\n✓ Saved: task2e_descriptive_after.csv\n")
+
+# Create histograms after cleaning
+png("task2e_histograms_after.png", width = 1200, height = 900)
+par(mfrow = c(3, 3))
+for(i in 1:ncol(diabetes_clean)) {
+  hist(diabetes_clean[,i], 
+       main = paste("Histogram of", names(diabetes_clean)[i], "(After Cleaning)"),
+       xlab = names(diabetes_clean)[i],
+       col = "lightgreen",
+       border = "black")
+}
+dev.off()
+cat("✓ Saved: task2e_histograms_after.png\n")
+
+# Create comparison table
+comparison_table <- data.frame(
+  Variable = zero_columns,
+  Zeros_Before = sapply(zero_columns, function(x) sum(diabetes_data[[x]] == 0)),
+  Zeros_After = sapply(zero_columns, function(x) sum(diabetes_clean[[x]] == 0)),
+  Imputation_Value = sapply(zero_columns, function(x) {
+    round(median(diabetes_data[[x]][diabetes_data[[x]] != 0]), 2)
+  })
+)
+
+cat("\nError Correction Summary:\n")
+print(comparison_table)
+
+# Save comparison table
+write.csv(comparison_table, "task2e_error_correction_summary.csv", row.names = FALSE)
+cat("\n✓ Saved: task2e_error_correction_summary.csv\n")
+
+# Save cleaned datasets
+write.csv(diabetes_clean, "diabetes_cleaned.csv", row.names = FALSE)
+write.csv(web_data, "web_analytics_cleaned.csv", row.names = FALSE)
+
+cat("\n✓ Saved: diabetes_cleaned.csv\n")
+cat("✓ Saved: web_analytics_cleaned.csv\n")
+
+# =====================================
+# FINAL SUMMARY
+# =====================================
+
+cat("\n=====================================\n")
+cat("ANALYSIS COMPLETE - SUMMARY\n")
+cat("=====================================\n\n")
+
+cat("TASK 1 - Web Analytics:\n")
+cat(sprintf("  - Total records: %d\n", nrow(web_data)))
+cat(sprintf("  - Unique devices/sources: %d\n", length(unique(web_data$Source_Medium))))
+cat(sprintf("  - Total users: %s\n", format(sum(web_data$Users), big.mark = ",")))
+cat(sprintf("  - Total revenue: $%s\n", format(sum(web_data$Revenue), big.mark = ",")))
+cat(sprintf("  - Average conversion rate: %.2f%%\n", mean(web_data$Conversion_Rate)))
+
+cat("\nTASK 2 - Diabetes Data:\n")
+cat(sprintf("  - Total records: %d\n", nrow(diabetes_data)))
+cat(sprintf("  - Variables: %d\n", ncol(diabetes_data)))
+cat(sprintf("  - Total zeros corrected: %d\n", sum(unlist(errors_identified))))
+cat(sprintf("  - Diabetic cases: %d (%.1f%%)\n", 
+            sum(diabetes_data$Outcome == 1),
+            mean(diabetes_data$Outcome) * 100))
+
+cat("\nFiles Created:\n")
+cat("\nTask 1 Charts:\n")
+cat("  - task1a_barchart.png\n")
+cat("  - task1b_users_bar_all.png\n")
+cat("  - task1b_conversion_line_group1.png\n")
+cat("  - task1b_conversion_line_group2.png\n")
+cat("  - task1c_heatmap.png\n")
+cat("  - task1c_scatter.png\n")
+
+cat("\nTask 2 Charts:\n")
+cat("  - task2d_histograms_before.png\n")
+cat("  - task2e_histograms_after.png\n")
+
+cat("\nData Files:\n")
+cat("  - task1b_all_devices_users.csv\n")
+cat("  - task1b_monthly_conversion.csv\n")
+cat("  - task1b_conversion_summary.csv\n")
+cat("  - task2d_descriptive_before.csv\n")
+cat("  - task2e_descriptive_after.csv\n")
+cat("  - task2e_error_correction_summary.csv\n")
+cat("  - web_analytics_cleaned.csv\n")
+cat("  - diabetes_cleaned.csv\n")
+
+cat("\n✓ All tasks completed successfully!\n")
+cat("=====================================\n")
+```
